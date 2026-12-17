@@ -1,0 +1,327 @@
+import React, { useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import {
+  CheckCircle2,
+  HelpCircle,
+  RotateCcw,
+} from 'lucide-react';
+
+import nosePinchBoyImg from '../assets/images/nose_pinch_boy_1797461260449.jpg';
+
+interface NosePinchExperimentProps {
+  playChime: (success?: boolean) => void;
+  triggerConfetti?: () => void;
+}
+
+interface SukoonSyllable {
+  word: string;
+  before: string;
+  target: string;
+  theme: 'emerald' | 'amber' | 'contrast';
+}
+
+const GHUNNAH_SYLLABLES: SukoonSyllable[] = [
+  { word: 'أَنَّ', before: 'أَ', target: 'نَّ', theme: 'emerald' },
+  { word: 'أَمَّ', before: 'أَ', target: 'مَّ', theme: 'amber' },
+];
+
+const ORAL_SYLLABLES: SukoonSyllable[] = [
+  { word: 'أَوَّ', before: 'أَ', target: 'وَّ', theme: 'contrast' },
+  { word: 'أَتَّ', before: 'أَ', target: 'تَّ', theme: 'contrast' },
+  { word: 'أَسَّ', before: 'أَ', target: 'سَّ', theme: 'contrast' },
+  { word: 'أَلَّ', before: 'أَ', target: 'لَّ', theme: 'contrast' },
+];
+
+type ObservationChoiceId = 'correct' | 'all_easy' | 'all_blocked';
+
+const OBSERVATION_OPTIONS: { id: ObservationChoiceId; label: React.ReactNode }[] = [
+  {
+    id: 'correct',
+    label: (
+      <span>
+        انحبس الصوت في{' '}
+        <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-emerald-600 text-white text-[11px] font-black align-middle mx-0.5">
+          1
+        </span>
+        ، وخرج بسهولة في{' '}
+        <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-slate-600 text-white text-[11px] font-black align-middle mx-0.5">
+          2
+        </span>
+      </span>
+    ),
+  },
+  {
+    id: 'all_easy',
+    label: 'خرج الصوت بسهولة في كل الأمثلة',
+  },
+  {
+    id: 'all_blocked',
+    label: 'انحبس الصوت في كل الأمثلة',
+  },
+];
+
+export const NosePinchExperiment: React.FC<NosePinchExperimentProps> = ({
+  playChime,
+  triggerConfetti,
+}) => {
+  const [selectedChoice, setSelectedChoice] = useState<ObservationChoiceId | null>(null);
+  const [lastTestedWord, setLastTestedWord] = useState<string | null>(null);
+
+  const handleChipClick = (word: string) => {
+    setLastTestedWord(word);
+  };
+
+  const handleSelectObservation = (choiceId: ObservationChoiceId) => {
+    setSelectedChoice(choiceId);
+    if (choiceId === 'correct') {
+      playChime(true);
+      if (triggerConfetti) {
+        triggerConfetti();
+      }
+    } else {
+      playChime(false);
+    }
+  };
+
+  const renderSyllableChip = (item: SukoonSyllable, hasGhunnah: boolean) => {
+    const isRecentlyTested = lastTestedWord === item.word;
+
+    const baseBg =
+      item.theme === 'emerald'
+        ? 'bg-[#F4FDF7] border-[#BBF7D0] text-[#064E3B] hover:border-emerald-400'
+        : item.theme === 'amber'
+        ? 'bg-[#FFFDF4] border-[#FDE68A] text-[#78350F] hover:border-amber-400'
+        : 'bg-white border-slate-200 text-slate-800 hover:border-sky-300 hover:bg-sky-50/40';
+
+    const activeRing = isRecentlyTested
+      ? hasGhunnah
+        ? 'ring-2 ring-emerald-400/50 border-emerald-500'
+        : 'ring-2 ring-sky-400/50 border-sky-400'
+      : '';
+
+    const targetColor =
+      item.theme === 'emerald'
+        ? 'text-[#059669]'
+        : item.theme === 'amber'
+        ? 'text-[#D97706]'
+        : 'text-[#E11D48]';
+
+    return (
+      <button
+        key={item.word}
+        type="button"
+        onClick={() => handleChipClick(item.word)}
+        title={`جرّب نطق «${item.word}» وأنفك مغلق`}
+        aria-pressed={isRecentlyTested}
+        className={`group relative w-full h-full min-h-[62px] inline-flex items-center justify-center rounded-xl border px-3 transition-all duration-150 cursor-pointer hover:-translate-y-0.5 hover:shadow-sm ${baseBg} ${activeRing}`}
+        dir="rtl"
+      >
+        <span
+          className="text-[28px] sm:text-[32px] font-bold leading-none select-none"
+          style={{
+            fontFamily: "'Noto Naskh Arabic', 'IBM Plex Sans Arabic', sans-serif",
+            fontFeatureSettings: '"liga" 1, "calt" 1, "kern" 1, "curs" 1, "mark" 1, "mkmk" 1',
+          }}
+        >
+          {item.before}
+          <span className={targetColor}>{item.target}</span>
+        </span>
+      </button>
+    );
+  };
+
+  return (
+    <section
+      id="noon-meem-nose-experiment"
+      aria-labelledby="nose-exp-title"
+      className="mt-6 rounded-[20px] border-[1.5px] border-[#E2E8F0] bg-white px-5 py-5 sm:px-6 sm:py-6 shadow-[0_10px_30px_-5px_rgba(0,20,80,0.05),0_2px_6px_rgba(0,0,0,0.02)]"
+    >
+      {/* Centered Editorial Header */}
+      <div className="flex flex-col items-center text-center gap-2.5 mb-5">
+        <div className="subheading-prominent theme-emerald !mb-0">
+          <span className="subheading-accent-bar" aria-hidden="true" />
+          <h3 id="nose-exp-title" className="subheading-text m-0">
+            تجربة إغلاق الأنف
+          </h3>
+        </div>
+        <p
+          className="text-sm sm:text-[16px] font-bold text-slate-700 m-0 max-w-2xl leading-loose"
+          style={{ fontFamily: 'var(--font-display)' }}
+        >
+          أغلق أنفك بإصبعك، وجرّب نطق{' '}
+          <span className="inline-flex items-center gap-1.5 font-extrabold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-0.5 leading-snug align-middle">
+            <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-emerald-600 text-white text-[11px] font-black shrink-0">
+              1
+            </span>
+            <span>أمثلة النون والميم</span>
+          </span>{' '}
+          و
+          <span className="inline-flex items-center gap-1.5 font-extrabold text-slate-700 bg-slate-100 border border-slate-200 rounded-lg px-2.5 py-0.5 leading-snug align-middle">
+            <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-slate-600 text-white text-[11px] font-black shrink-0">
+              2
+            </span>
+            <span>الحروف الأخرى</span>
+          </span>
+          ، ولاحظ الفرق!
+        </p>
+      </div>
+
+      {/* Symmetrical 3-Column Stage: Clean Child Portrait (3) + 2 Ghunnah (4) + 4 Oral (5) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        {/* Column 1 (3 cols): Clean Child Portrait */}
+        <div className="lg:col-span-3 rounded-2xl border border-slate-200/90 bg-gradient-to-b from-teal-50/60 to-[#F8FAFC] p-3 flex items-center justify-center">
+          <div className="w-32 h-32 sm:w-36 sm:h-36 lg:w-40 lg:h-40 rounded-[22px] overflow-hidden border-[3px] border-white shadow-[0_10px_24px_-6px_rgba(15,23,42,0.14)] bg-teal-50 shrink-0">
+            <img
+              src={nosePinchBoyImg}
+              alt="طفل يغلق أنفه بإصبعه بلطف لتجربة مخرج الغنة"
+              className="w-full h-full object-cover"
+              loading="lazy"
+            />
+          </div>
+        </div>
+
+        {/* Column 2 (4 cols): 2 Ghunnah Syllables (أَنْ, أَمْ) */}
+        <div className="lg:col-span-4 rounded-2xl border border-emerald-200/80 bg-[#F8FAFC] p-4 flex flex-col gap-3">
+          <div className="flex items-center justify-center pb-2 border-b border-dashed border-emerald-200">
+            <span
+              className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-600 text-white text-xs font-black shadow-xs"
+              aria-label="المجموعة 1"
+            >
+              1
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 lg:grid-cols-1 gap-2.5 flex-1">
+            {GHUNNAH_SYLLABLES.map((item) => renderSyllableChip(item, true))}
+          </div>
+        </div>
+
+        {/* Column 3 (5 cols): 4 Oral Syllables in 2x2 Grid (أَوْ, أَتْ, أَسْ, أَلْ) */}
+        <div className="lg:col-span-5 rounded-2xl border border-slate-200/90 bg-[#F8FAFC] p-4 flex flex-col gap-3">
+          <div className="flex items-center justify-center pb-2 border-b border-dashed border-slate-300">
+            <span
+              className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-slate-600 text-white text-xs font-black shadow-xs"
+              aria-label="المجموعة 2"
+            >
+              2
+            </span>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2.5 flex-1">
+            {ORAL_SYLLABLES.map((item) => renderSyllableChip(item, false))}
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom Interactive Observation Check */}
+      <div className="mt-6 pt-6 border-t border-slate-200/80">
+        <div className="flex flex-col items-center text-center gap-2 mb-5">
+          <div className="inline-flex items-center justify-center gap-2.5">
+            <span className="w-8 h-8 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 inline-flex items-center justify-center shrink-0 shadow-2xs">
+              <HelpCircle className="w-4.5 h-4.5" aria-hidden="true" />
+            </span>
+            <h4
+              className="text-base sm:text-[18px] font-black text-slate-900 m-0"
+              style={{ fontFamily: 'var(--font-display)' }}
+            >
+              ماذا لاحظت عندما أغلقت أنفك؟
+            </h4>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-4 items-stretch">
+          {OBSERVATION_OPTIONS.map((opt) => {
+            const isSelected = selectedChoice === opt.id;
+            const isCorrect = opt.id === 'correct';
+
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => handleSelectObservation(opt.id)}
+                className={`w-full min-h-[68px] text-center rounded-2xl border px-5 py-4 text-sm sm:text-[14.5px] font-bold leading-relaxed transition-all cursor-pointer flex items-center justify-center gap-2.5 ${
+                  isSelected
+                    ? isCorrect
+                      ? 'border-emerald-500 bg-emerald-50 text-emerald-950 ring-2 ring-emerald-500/25 shadow-sm -translate-y-0.5'
+                      : 'border-amber-400 bg-amber-50 text-amber-950 ring-2 ring-amber-400/25 shadow-xs'
+                    : 'border-slate-200 bg-[#F8FAFC] hover:bg-white hover:border-emerald-300 hover:-translate-y-0.5 hover:shadow-sm text-slate-800'
+                }`}
+              >
+                <span
+                  className={`w-4.5 h-4.5 rounded-full border shrink-0 flex items-center justify-center transition-colors ${
+                    isSelected
+                      ? isCorrect
+                        ? 'border-emerald-600 bg-emerald-600 text-white'
+                        : 'border-amber-500 bg-amber-500 text-white'
+                      : 'border-slate-300 bg-white'
+                  }`}
+                >
+                  {isSelected && <CheckCircle2 className="w-3 h-3" />}
+                </span>
+                <span>{opt.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <AnimatePresence mode="wait">
+          {selectedChoice === 'correct' && (
+            <motion.div
+              key="feedback-correct"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              className="mt-4 rounded-2xl bg-gradient-to-l from-emerald-600 to-teal-600 text-white px-5 py-3.5 flex items-center justify-center gap-3 shadow-sm text-center"
+            >
+              <CheckCircle2 className="w-5 h-5 shrink-0 text-emerald-100" />
+              <p className="text-xs sm:text-[14px] font-extrabold m-0 leading-relaxed">
+                أحسنت يا بطل! هذا يثبت أن الغُنّة تخرج من{' '}
+                <span className="underline decoration-amber-300 decoration-2 underline-offset-4">
+                  الخيشوم (الأنف)
+                </span>
+                ؛ ولذلك انحبس الصوت في «أَنَّ» و«أَمَّ»، بينما خرج في الحروف الأخرى من الفم بسهولة.
+              </p>
+            </motion.div>
+          )}
+
+          {selectedChoice === 'all_easy' && (
+            <motion.div
+              key="feedback-easy"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              className="mt-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-950 px-5 py-3 text-xs sm:text-[13.5px] font-bold text-center"
+            >
+              جرّب إغلاق أنفك بإحكام وأطِل الوقوف على الشدّة في أمثلة (1)، وستلاحظ انحباس الصوت فوراً!
+            </motion.div>
+          )}
+
+          {selectedChoice === 'all_blocked' && (
+            <motion.div
+              key="feedback-blocked"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              className="mt-4 rounded-2xl bg-sky-50 border border-sky-200 text-sky-950 px-5 py-3 text-xs sm:text-[13.5px] font-bold text-center"
+            >
+              جرّب الآن أمثلة (2) وأنفك ما زال مغلقاً — ستجد أن الصوت يخرج من الفم بوضوح!
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {selectedChoice !== null && (
+          <div className="mt-3 flex justify-center">
+            <button
+              type="button"
+              onClick={() => setSelectedChoice(null)}
+              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors cursor-pointer"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              <span>إعادة الاختيار</span>
+            </button>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+};
